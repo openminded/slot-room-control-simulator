@@ -1,90 +1,121 @@
-# Tech Stack Document
+# slot-room-control-simulator Tech Stack Document
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document explains, in everyday language, the technology choices behind the slot-room-control-simulator. It shows what tools we use, why we picked them, and how they all work together to deliver a smooth, secure, and scalable multi-user casino slot simulator.
 
 ## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
+
+These are the tools we use to build everything you see and interact with in your browser:
 
 - **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
+  - A React-based framework that handles page routing, server-side rendering, and static site generation all in one.
+  - Improves load times and SEO by pre-rendering parts of the UI on the server.
+- **React**
+  - A popular library for building interactive user interfaces with reusable components.
 - **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+  - Adds strict type checks to JavaScript, reducing bugs in complex UI logic (like handling player balances and spin outcomes).
+- **Tailwind CSS**
+  - A utility-first styling framework that lets us craft custom designs quickly without writing long CSS files.
+- **shadcn/ui**
+  - A set of pre-built, themeable UI components (buttons, cards, modals) that works seamlessly with Tailwind CSS.
+- **Socket.IO (WebSocket layer)**
+  - Powers real-time updates in rooms—so when one player spins, everyone sees the result instantly.
+- **React Testing Library**
+  - Helps us write clear, user-centric tests for individual components to ensure they render and behave correctly.
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+How this enhances user experience:
+
+- Fast initial page loads and transitions (Next.js).
+- Consistent look and feel with light/dark themes (Tailwind + shadcn/ui).
+- Interactive, real-time gameplay with instant updates (Socket.IO).
+- Fewer runtime errors and smoother gameplay thanks to TypeScript and thorough component testing.
 
 ## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
+
+These tools power the server side of the slot simulator—handling data, game logic, and secure operations.
 
 - **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+  - Let us create server-side functions alongside the frontend code. We use them for endpoints like `/api/game/spin` and `/api/room/join`.
+- **Node.js**
+  - The runtime environment that executes our JavaScript/TypeScript server code.
+- **TypeScript**
+  - Ensures our API route inputs and outputs match expected shapes, catching errors early.
+- **Better Auth**
+  - A plug-and-play authentication system for sign-up, sign-in, session management, and password resets.
+- **Drizzle ORM**
+  - A type-safe interface to our database. It keeps TypeScript definitions in sync with our database tables for players, rooms, and dealer controls.
+- **PostgreSQL**
+  - A reliable SQL database where we store:
+    - Player accounts, balances, and sessions
+    - Room definitions and memberships
+    - Dealer control rules (e.g., guaranteed win counts)
+- **Socket.IO Server**
+  - Handles real-time messaging between the server and all connected clients in a room.
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+How these parts work together:
+
+1. A player clicks “Spin” in the frontend.
+2. The browser calls our `/api/game/spin` route on Next.js.
+3. The route uses Drizzle ORM to: deduct the bet, run the spin logic (including dealer overrides), update the database, and return the result.
+4. Socket.IO pushes the updated balances and spin outcome to all players in that room.
 
 ## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+These choices ensure our app is easy to develop, test, and scale.
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **Version Control: Git & GitHub**
+  - We track every change in Git and host the code on GitHub for collaboration.
+- **CI/CD: GitHub Actions**
+  - Automatically run tests and deploy to production on each push to the main branch.
+- **Containerization: Docker & Docker Compose**
+  - We define services (PostgreSQL, Next.js) in Docker Compose for a consistent local environment.
+- **Hosting Platform: Vercel (or similar)**
+  - Smooth deployment of Next.js apps with built-in support for serverless functions.
+  - Scalability to handle peaks in player traffic.
+- **Environment Management: .env files**
+  - Securely store API keys, database URLs, and other secrets outside of source code.
+
+These choices let us spin up a development environment in minutes, run tests automatically, and deploy reliable builds with zero-downtime updates.
 
 ## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+At this stage, our simulator integrates with a few key external services:
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+- **Socket.IO** (WebSocket provider)
+  - Enables two-way, low-latency communication for real-time room updates.
+- **Better Auth**
+  - Provides secure user authentication and session management without building our own auth flow.
+
+Future enhancements could include:
+
+- **Analytics** (e.g., Google Analytics or Plausible) to track user engagement.
+- **Monitoring** (e.g., Sentry) for error tracking in production.
 
 ## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+We’ve built in safeguards and optimizations to keep players safe and the game snappy:
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
-
-These strategies work together to give users a fast, secure experience every time.
+- **Authentication & Role-Based Access Control (RBAC)**
+  - **Better Auth** handles password hashing, email verification, and session cookies.
+  - We extend user records with a `role` field (`player` vs. `dealer`), and protect dealer-only API routes with middleware.
+- **Server-Side Game Logic**
+  - All critical calculations (spin outcomes, balance updates) run on the server to prevent tampering.
+- **Type Safety**
+  - TypeScript and Drizzle ORM reduce runtime surprises by validating data shapes at compile time.
+- **Input Validation**
+  - We check all API inputs against expected types before processing.
+- **Performance Optimizations**
+  - Next.js automatically splits code so players only download what they need.
+  - Tailwind CSS JIT mode builds minimal CSS for fast page loads.
+  - Socket.IO rooms ensure real-time messages go only to relevant clients, reducing overhead.
 
 ## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+Choosing this combination of tools helps us:
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+- **Deliver a polished UI** with Next.js, React, Tailwind, and shadcn/ui.
+- **Maintain strong type safety** from database to browser with TypeScript and Drizzle ORM.
+- **Ensure real-time multiplayer experiences** through Socket.IO.
+- **Keep all game logic secure and authoritative** by running it server-side in Next.js API routes.
+- **Easily collaborate, test, and deploy** with GitHub, Docker Compose, and GitHub Actions.
+
+This tech stack aligns perfectly with our goals: a secure, real-time, multi-user casino slot simulator that’s easy to build, maintain, and scale.

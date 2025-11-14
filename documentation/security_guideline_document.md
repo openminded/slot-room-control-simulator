@@ -1,116 +1,179 @@
-# Security Guidelines for codeguide-starter
+# Security Guideline Document for `slot-room-control-simulator`
 
-This document defines mandatory security principles and implementation best practices tailored to the **codeguide-starter** repository. It aligns with Security-by-Design, Least Privilege, Defense-in-Depth, and other core security tenets. All sections reference specific areas of the codebase (e.g., `/app/api/auth/route.ts`, CSS files, environment configuration) to ensure practical guidance.
+This document provides comprehensive, security-by-design guidelines for building and deploying the **slot-room-control-simulator** application using the described `codeguide-starter-fullstack` foundation. It aligns with industry best practices to ensure robust protection of user data, game logic integrity, and infrastructure resilience.
 
 ---
 
-## 1. Security by Design
+## 1. Security by Design & Secure Defaults
 
-• Embed security from day one: review threat models whenever adding new features (e.g., new API routes, data fetching).
-• Apply “secure defaults” in Next.js configuration (`next.config.js`), enabling strict mode and disabling debug flags in production builds.
-• Maintain a security checklist in your PR template to confirm that each change has been reviewed against this guideline.
+- **Embed Security Early**: Integrate threat modeling and design reviews before coding. Identify trust boundaries (e.g., player vs. dealer operations, WebSocket channels) and potential attack vectors.
+- **Secure Defaults**: Ship all components (Next.js, database, WebSocket server) with secure configurations:
+  - Disable verbose error messages in production.
+  - Turn off debug modes and diagnostic endpoints.
+  - Default to `https` (TLS 1.2+) across all endpoints.
+- **Least Privilege**: Grant each service or database user only the permissions required:
+  - Read-only vs. read/write separation for game-history queries.
+  - A dedicated `dealer_controls` role with `INSERT/SELECT/UPDATE` only on its table.
+- **Defense in Depth**: Layer authentication (JWT/session), WebSocket handshake validation, RBAC, input validation, and rate limiting.
 
 ---
 
 ## 2. Authentication & Access Control
 
-### 2.1 Password Storage
-- Use **bcrypt** (or Argon2) with a per-user salt to hash passwords in `/app/api/auth/route.ts`.
-- Enforce a strong password policy on both client and server: minimum 12 characters, mixed case, numbers, and symbols.
+### 2.1 Robust User Authentication
 
-### 2.2 Session Management
-- Issue sessions via Secure, HttpOnly, SameSite=strict cookies. Do **not** expose tokens to JavaScript.
-- Implement absolute and idle timeouts. For example, invalidate sessions after 30 minutes of inactivity.
-- Protect against session fixation by regenerating session IDs after authentication.
+- **Better Auth Configuration**:
+  - Enforce strong password policies: minimum 12 characters, mixed case, numbers, special characters.
+  - Use bcrypt or Argon2 with per-password salts.
+- **Multi-Factor Authentication (MFA)**:
+  - Provide optional TOTP-based MFA for dealer accounts.
+- **Secure Session Management**:
+  - Use `HttpOnly`, `Secure`, `SameSite=Strict` cookies.
+  - Implement idle (e.g., 15 m) and absolute timeouts (e.g., 24 h).
+  - Regenerate session IDs on login to prevent fixation.
+- **JWT (if used)**:
+  - Avoid the `none` algorithm. Use RSA/ECDSA or HMAC-SHA256 with strong, rotated secrets.
+  - Validate `exp`, `iat`, and custom `role` claims.
+  - Store signing keys in a secrets manager, not in source code.
 
-### 2.3 Brute-Force & Rate Limiting
-- Apply rate limiting at the API layer (e.g., using `express-rate-limit` or Next.js middleware) on `/api/auth` to throttle repeated login attempts.
-- Introduce exponential backoff or temporary lockout after N failed attempts.
+### 2.2 Role-Based Access Control (RBAC)
 
-### 2.4 Role-Based Access Control (Future)
-- Define user roles in your database model (e.g., `role = 'user' | 'admin'`).
-- Enforce server-side authorization checks in every protected route (e.g., in `dashboard/layout.tsx` loader functions).
-
----
-
-## 3. Input Handling & Processing
-
-### 3.1 Validate & Sanitize All Inputs
-- On **client** (`sign-up/page.tsx`, `sign-in/page.tsx`): perform basic format checks (email regex, password length).
-- On **server** (`/app/api/auth/route.ts`): re-validate inputs with a schema validator (e.g., `zod`, `Joi`).
-- Reject or sanitize any unexpected fields to prevent injection attacks.
-
-### 3.2 Prevent Injection
-- If you introduce a database later, always use parameterized queries or an ORM (e.g., Prisma) rather than string concatenation.
-- Avoid dynamic `eval()` or template rendering with unsanitized user input.
-
-### 3.3 Safe Redirects
-- When redirecting after login or logout, validate the target against an allow-list to prevent open redirects.
+- **User Roles**: Extend the `users` schema with a `role` field (`player` | `dealer`).
+- **Middleware Enforcement**:
+  - Protect dealer-only routes (e.g., `/api/dealer/set-controls`) with server-side role checks.
+  - Reject unauthorized WebSocket actions based on user role.
+- **Principle of Least Privilege**: Ensure players cannot request or view dealer controls, and dealers cannot perform unintended admin functions.
 
 ---
 
-## 4. Data Protection & Privacy
+## 3. Input Validation & Output Encoding
 
-### 4.1 Encryption & Secrets
-- Enforce HTTPS/TLS 1.2+ for all front-end ↔ back-end communications.
-- Never commit secrets—use environment variables and a secrets manager (e.g., AWS Secrets Manager, Vault).
-
-### 4.2 Sensitive Data Handling
-- Do ​not​ log raw passwords, tokens, or PII in server logs. Mask or redact any user identifiers.
-- If storing PII in `data.json` or a future database, classify it and apply data retention policies.
-
----
-
-## 5. API & Service Security
-
-### 5.1 HTTPS Enforcement
-- In production, redirect all HTTP traffic to HTTPS (e.g., via Vercel’s redirect rules or custom middleware).
-
-### 5.2 CORS
-- Configure `next.config.js` or API middleware to allow **only** your front-end origin (e.g., `https://your-domain.com`).
-
-### 5.3 API Versioning & Minimal Exposure
-- Version your API routes (e.g., `/api/v1/auth`) to handle future changes without breaking clients.
-- Return only necessary fields in JSON responses; avoid leaking internal server paths or stack traces.
+- **Server-Side Validation**:
+  - Never trust client payloads. Validate all API and WebSocket inputs against strict schemas (e.g., zod, Joi).
+  - Enforce value ranges (e.g., bet amounts, spin counts), string lengths (e.g., room names), and allowed characters.
+- **Prevent Injection Attacks**:
+  - Use Drizzle ORM’s parameterized queries for PostgreSQL.
+  - Avoid string concatenation for SQL. Sanitize any custom queries.
+- **Output Encoding**:
+  - Escape any user-supplied data in rendered React components to prevent XSS.
+  - Implement a strict Content Security Policy (CSP) to limit script sources.
+- **File Uploads** (if applicable for avatars):
+  - Validate file type/mime, size limits, and store outside webroot.
+  - Scan for malware and reject executables.
 
 ---
 
-## 6. Web Application Security Hygiene
+## 4. Dealer Control System Security
 
-### 6.1 CSRF Protection
-- Use anti-CSRF tokens for any state-changing API calls. Integrate Next.js CSRF middleware or implement synchronizer tokens stored in cookies.
+- **Secure Configuration Storage**:
+  - Persist `dealer_controls` parameters in a dedicated, audited table.
+  - Use DB constraints to enforce valid numeric ranges.
+- **Authenticated Actions**:
+  - Perform all win/loss logic on the server; never accept client-supplied outcomes.
+- **Audit Logging**:
+  - Log every dealer control change with timestamp, dealer ID, target player ID, and parameters.
+  - Protect logs from tampering (e.g., append-only storage).
 
-### 6.2 Security Headers
-- In `next.config.js` (or a custom server), add these headers:
-  - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: DENY`
-  - `Referrer-Policy: no-referrer-when-downgrade`
-  - `Content-Security-Policy`: restrict script/style/src to self and trusted CDNs.
+---
 
-### 6.3 Secure Cookies
-- Set `Secure`, `HttpOnly`, `SameSite=Strict` on all cookies. Avoid storing sensitive data in `localStorage`.
+## 5. API & Real-Time Service Security
 
-### 6.4 Prevent XSS
-- Escape or encode all user-supplied data in React templates. Avoid `dangerouslySetInnerHTML` unless content is sanitized.
+### 5.1 REST API Security
+
+- **HTTPS Enforcement**: Redirect all HTTP traffic to HTTPS.
+- **Rate Limiting & Throttling**:
+  - Apply per-route limits (e.g., 5 spin requests per second per user).
+  - Throttle repeated login attempts to mitigate brute-force.
+- **CORS**:
+  - Allow only trusted origins (your game domain).
+  - Disallow credentials-free requests from unknown domains.
+- **CSRF Protection**:
+  - For state-changing endpoints (if using cookies), use same-site cookies or anti-CSRF tokens.
+
+### 5.2 WebSocket Security
+
+- **Authentication Handshake**:
+  - Require a valid session or JWT during the WebSocket handshake.
+  - Reject connections without proper credentials.
+- **Message Validation**:
+  - Validate every incoming message against predefined message types and schemas.
+- **Channel Authorization**:
+  - Ensure users join only the rooms they’re permitted to (max 10 players).
+  - Reject unauthorized subscribe/publish attempts.
+- **Rate Limiting**:
+  - Protect against message flooding by enforcing per-connection message rate limits.
+
+---
+
+## 6. Data Protection & Privacy
+
+- **Encryption in Transit**: TLS 1.2+ for all HTTP and WebSocket traffic.
+- **Encryption at Rest**:
+  - Enable PostgreSQL transparent data encryption (TDE) or disk-level encryption.
+- **Sensitive Data Handling**:
+  - Never store API keys, salts, or secrets in code or public config.
+  - Use a secrets manager (e.g., AWS Secrets Manager, Vault) for database credentials and JWT keys.
+- **PII Minimization**:
+  - Store only necessary player data. Mask or redact personal fields in logs and error messages.
+- **Secure Backups**:
+  - Encrypt database backups and store them in a secure, access-controlled location.
 
 ---
 
 ## 7. Infrastructure & Configuration Management
 
-- Harden your hosting environment (e.g., Vercel/Netlify) by disabling unnecessary endpoints (GraphQL/GraphiQL playgrounds in production).
-- Rotate secrets and API keys regularly via your secrets manager.
-- Maintain minimal privileges: e.g., database accounts should only have read/write on required tables.
-- Keep Node.js, Next.js, and all system packages up to date.
+- **Server Hardening**:
+  - Disable unused services and ports on production servers.
+  - Enforce OS-level firewalls and network security groups.
+- **TLS Configuration**:
+  - Use a modern cipher suite, disable TLS 1.0/1.1 and all SSL protocols.
+  - Implement HTTP Strict Transport Security (HSTS).
+- **Environment Segregation**:
+  - Separate development, staging, and production environments.
+  - Use distinct, least-privileged credentials per environment.
+- **Immutable Deployments**:
+  - Containerize services (Docker) and deploy via CI/CD pipelines to prevent configuration drift.
 
 ---
 
-## 8. Dependency Management
+## 8. Dependency Management & CI/CD Security
 
-- Commit and maintain `package-lock.json` to guarantee reproducible builds.
-- Integrate a vulnerability scanner (e.g., GitHub Dependabot, Snyk) to monitor and alert on CVEs in dependencies.
-- Trim unused packages; each added library increases the attack surface.
+- **Lockfiles**: Commit `package-lock.json` or `yarn.lock` to enforce deterministic builds.
+- **Vulnerability Scanning**:
+  - Integrate SCA tools (e.g., Dependabot, Snyk) to identify vulnerable dependencies.
+- **Minimal Dependencies**: Review and remove unused libraries to shrink the attack surface.
+- **CI/CD Best Practices**:
+  - Run automated tests (unit, integration, E2E) before merging.
+  - Scan code for secrets before builds.
+  - Sign and verify artifacts to ensure integrity.
 
 ---
 
-Adherence to these guidelines will ensure that **codeguide-starter** remains secure, maintainable, and resilient as it evolves. Regularly review and update this document to reflect new threats and best practices.
+## 9. Logging, Monitoring & Incident Response
+
+- **Centralized Logging**:
+  - Aggregate logs (API access, WebSocket events, DB queries) in a secure logging platform.
+  - Exclude sensitive data (passwords, tokens) from logs.
+- **Monitoring & Alerts**:
+  - Track key metrics: error rates, authentication failures, unusual rate spikes.
+  - Configure alerts for suspicious activities (e.g., repeated dealer control changes).
+- **Incident Response Plan**:
+  - Define steps for breach detection, containment, forensics, and recovery.
+  - Regularly run tabletop exercises.
+
+---
+
+## 10. Testing & Validation
+
+- **Automated Testing**:
+  - Unit tests for game logic, especially dealer override algorithms.
+  - Integration tests for API endpoints and DB interactions.
+  - End-to-end tests (e.g., Playwright/Cypress) simulating full multi-player sessions and real-time updates.
+- **Security Testing**:
+  - Static code analysis (SAST) for common vulnerabilities.
+  - Dynamic scanning (DAST) to catch misconfigurations and injection points.
+  - Periodic penetration testing against the staging environment.
+
+---
+
+By rigorously applying these guidelines throughout design, implementation, and operations, the **slot-room-control-simulator** will achieve a high level of security, trustworthiness, and resilience against evolving threats.
