@@ -1,14 +1,30 @@
 flowchart TD
-  Start[Landing Page]
-  SignUpPage[Sign Up Page]
-  SignInPage[Sign In Page]
-  AuthAPI[Authentication API Endpoint]
-  DashboardPage[Dashboard Page]
-  Start -->|Select Sign Up| SignUpPage
-  Start -->|Select Sign In| SignInPage
-  SignUpPage -->|Submit Credentials| AuthAPI
-  SignInPage -->|Submit Credentials| AuthAPI
-  AuthAPI -->|Success| DashboardPage
-  AuthAPI -->|Error| SignUpPage
-  AuthAPI -->|Error| SignInPage
-  DashboardPage -->|Click Logout| Start
+
+    Start[Start] --> Login[User Login]
+    Login --> AuthSuccess{Authenticated}
+    AuthSuccess -->|Yes| Dashboard[Game Lobby]
+    AuthSuccess -->|No| Start
+
+    Dashboard --> CreateRoom[Create Room]
+    Dashboard --> JoinRoom[Join Room]
+    CreateRoom --> Room[Room Interface]
+    JoinRoom --> Room
+
+    Room --> Spin[Press Spin]
+    Spin --> SpinAPI[Call Spin API]
+    SpinAPI --> DealerCheck{Check Dealer Controls}
+    DealerCheck -->|Yes| AdjustedOutcome[Apply Dealer Overrides]
+    DealerCheck -->|No| RandomOutcome[Calculate Random Outcome]
+    AdjustedOutcome --> UpdateDB[Update Database]
+    RandomOutcome --> UpdateDB
+    UpdateDB --> Broadcast[Broadcast via WebSocket]
+    Broadcast --> Room
+    Room --> Logout[Logout]
+
+    subgraph DealerFlow
+        DealerLogin[Dealer Login] --> DealerAuth{Dealer Authenticated}
+        DealerAuth -->|Yes| DealerPanel[Dealer Control Panel]
+        DealerPanel --> SetControls[Set WinLoss Controls]
+        SetControls --> SaveControls[Save Controls to DB]
+        SaveControls --> DealerPanel
+    end

@@ -1,180 +1,136 @@
 # Frontend Guideline Document
 
-This document explains, in simple terms, how the frontend of the `codeguide-starter` project is structured, styled, and built. Anyone—technical or not—can read this and understand which tools are used, how components fit together, and what practices keep the app fast, reliable, and easy to maintain.
-
----
+This document explains the frontend setup for the slot-room-control-simulator project. It is written in everyday language so anyone—technical or not—can understand how the frontend is built, how it works, and how you can extend or maintain it.
 
 ## 1. Frontend Architecture
 
-**Core Frameworks and Libraries**
-- **Next.js (App Router)**: A React-based framework that provides file-based routing, server-side rendering (SSR), static site generation (SSG), and built-in API endpoints all in one project.
-- **React 18**: The library for building user interfaces using components and hooks.
-- **TypeScript**: A superset of JavaScript that adds static types, helping catch errors early and making the code easier to understand and refactor.
+### Frameworks and Libraries
+- **Next.js (App Router)**: The backbone of our frontend. It handles routing, server-side rendering, and static export where needed.
+- **React 18 with TypeScript**: All UI components are written in React using TypeScript for type safety and fewer runtime errors.
+- **Tailwind CSS**: A utility-first CSS framework that speeds up styling by providing ready-made classes.
+- **shadcn/ui**: A small component library built on top of Tailwind, offering pre-styled building blocks like buttons, cards, and dialogs.
+- **Socket.IO (WebSocket client)**: Enables real-time updates—from spins to room changes—so all players see the same game state instantly.
+- **React Query**: Manages server data fetching, caching, and synchronization with the backend APIs.
 
-**How It’s Organized**
-- The `app/` folder holds all pages and layouts. Each URL path corresponds to a folder:
-  - `/app/sign-in` and `/app/sign-up` for authentication pages.
-  - `/app/dashboard` for the protected user area.
-  - API routes live under `/app/api/auth/route.ts`.
-- Each route folder contains:
-  - `page.tsx` (the UI for that page)
-  - `layout.tsx` (wrapping structure, like headers or sidebars)
-  - Styles (e.g., `theme.css` in the dashboard).
-
-**Why This Works**
-- **Scalability**: Adding new pages or features means creating new folders with their own layouts and pages. You don’t have to touch a central router file.
-- **Maintainability**: Code is separated by feature. Backend logic (API routes) lives alongside the frontend code for that feature, reducing context-switching.
-- **Performance**: Next.js pre-renders pages where possible and splits code by route, so users download only what’s needed.
-
----
+### Scalability, Maintainability & Performance
+- **Modular File Structure**: Components, pages, and API hooks live in organized folders. This makes it easy to add features without breaking existing code.
+- **Type Safety**: Using TypeScript end-to-end—from React components to API calls—reduces bugs and helps refactor code confidently.
+- **Server vs. Client Components**: Next.js lets us isolate heavy server work (like fetching room lists) from interactive UI logic (like spins), improving load times and reducing bundle size.
+- **Built-In Optimizations**: Next.js automatically code-splits pages and components, and optimizes images and assets for faster loads.
 
 ## 2. Design Principles
 
-1. **Usability**: Forms give instant feedback. Buttons and links are clearly labeled.
-2. **Accessibility**: Semantic HTML, proper color contrast, and focus outlines ensure people using screen readers or keyboards can navigate easily.
-3. **Responsiveness**: Layouts adapt from mobile (320px) up to large desktop screens. CSS media queries ensure content resizes and stacks neatly.
-4. **Consistency**: Shared global layout and styling mean pages look and feel like part of the same app.
+### Key Principles
+1. **Usability**: Keep controls clear. Players should immediately know how to place a bet or spin the slot machine.  
+2. **Accessibility**: Follow WCAG guidelines—use semantic HTML, proper labels, keyboard navigation, and sufficient color contrast.  
+3. **Responsiveness**: The layout adapts from desktop down to mobile screens so players can join a room or spin on any device.  
+4. **Consistency**: Uniform styling and behavior across all pages (lobby, game room, dealer panel).  
+5. **Feedback**: Provide immediate visual cues (loading spinners, disabled states, success/error messages) so users always know what’s happening.
 
-**How We Apply Them**
-- Form fields use `aria-*` attributes and visible labels.
-- Error messages appear inline under inputs.
-- Navigation elements (header, sidebar) appear in every layout.
-- Breakpoints at 480px, 768px, and 1024px guide responsive adjustments.
-
----
+### Applying These Principles
+- **Button States**: All buttons have hovered, focused, and disabled styles.  
+- **Form Validation**: Sign-up and dealer panels show inline error messages.  
+- **Live Updates**: Real-time events (new player joins, spin result) are highlighted with color and toast notifications.
 
 ## 3. Styling and Theming
 
-**Approach**
-- **Global Styles (`globals.css`)**: Resets, base typography, and common utility classes.
-- **Section Styles (`theme.css` in dashboard)**: Styles specific to the dashboard area (colors, layouts).
-- We follow a **BEM-inspired naming** for classes when writing new CSS to avoid conflicts and keep selectors clear.
+### Styling Approach
+- **Utility-First (Tailwind CSS)**: We write classes like `bg-gray-800 p-4 rounded-lg` directly in JSX. This avoids large custom CSS files.
+- **Component Styles**: For one-off styles, we use Tailwind’s `@apply` directive in a `.css` file scoped to a component.
 
-**Visual Style**: Modern flat design with subtle shadows for depth. Clear spacing and large touch targets on mobile.
+### Theming
+- **Light/Dark Mode**: Tailwind’s dark mode feature lets users toggle themes. We store the preference in local storage and hydrate it on page load.
 
-**Color Palette**
-- **Primary Blue**: #1E90FF  (buttons, highlights)
-- **Secondary Navy**: #2C3E50  (header, sidebar background)
-- **Accent Cyan**: #00CEC9  (links, hover states)
-- **Neutral Light**: #F8F9FA  (page backgrounds)
-- **Neutral Dark**: #2D3436  (text, icons)
+### Visual Style
+- **Design Style**: Modern flat design with subtle shadows to mimic casino lighting and glass surfaces (a hint of glassmorphism on cards and modals).  
 
-**Font**
-- **Inter** (sans-serif): Clean, modern, highly legible on screens. Fallback to system fonts like `-apple-system, BlinkMacSystemFont, sans-serif`.
+### Color Palette
+- **Background**:  #1F2937 (Dark Slate) / #F9FAFB (Light)  
+- **Primary (Gold Accent)**: #FBBF24  
+- **Secondary (Emerald)**: #10B981  
+- **Info (Blue)**: #3B82F6  
+- **Error (Red)**: #EF4444  
+- **Success (Green)**: #059669  
 
-**Theming**
-- To keep a consistent look, all colors and font sizes are defined in CSS variables in `globals.css`:
-  ```css
-  :root {
-    --color-primary: #1E90FF;
-    --color-secondary: #2C3E50;
-    --color-accent: #00CEC9;
-    --color-bg: #F8F9FA;
-    --color-text: #2D3436;
-    --font-family: 'Inter', sans-serif;
-  }
-  ```
-- Components consume these variables for backgrounds, borders, and text.
-
----
+### Typography
+- **Font Family**: `Poppins`, sans-serif—for a clean, modern look.  
+- **Headings**: Bold, uppercase for clarity.  
+- **Body Text**: Regular weight, comfortable line height (1.5) for readability.
 
 ## 4. Component Structure
 
-**File Layout**
-- `/app` (top-level folder)
-  - `layout.tsx`: Global wrapper (nav, footer).
-  - `page.tsx`: Landing or redirect logic.
-  - `/sign-in`, `/sign-up`, `/dashboard`, `/api/auth`
-    - Each has its own `layout.tsx` and `page.tsx`.
-- **Common Components**: Put reusable UI pieces (buttons, inputs, cards) into a `/components` folder at the project root.
+### Organization
+```
+/components
+  /game
+    SlotMachine.tsx
+    PlayerList.tsx
+    DealerPanel.tsx
+  /ui
+    Button.tsx
+    Card.tsx
+    Input.tsx
+/hooks
+  useGame.ts
+  useRooms.ts
+/app
+  /dashboard
+    page.tsx        // Main lobby or room UI
+  /api             // Next.js API routes
+```
 
-**Reusability & Encapsulation**
-- Components are self-contained: each has its own styles (class names scoped to BEM) and behavior.
-- Shared logic (e.g., API calls) lives in `/lib` or `/hooks` so pages import only what they need.
+### Reusability
+- **ui Components**: Generic components (buttons, cards) in `/components/ui` are used throughout the app for consistency.  
+- **Feature Components**: Game-specific pieces (slot reels, dealer controls) live in `/components/game` to keep logic encapsulated.
 
-**Benefits**
-- **Easier Maintenance**: Fix a bug in one button component, and it updates everywhere.
-- **Better Team Collaboration**: Developers can own specific components or pages without stepping on each other’s code.
-
----
+### Benefits of Component-Based Architecture
+- **Maintainability**: Changing the look of a button in one file updates it everywhere.  
+- **Isolation**: Bugs in the slot machine logic won’t break the user profile card.  
+- **Scalability**: New features (e.g., chat) can be dropped in without disrupting existing code.
 
 ## 5. State Management
 
-**Current Approach**
-- **Local State**: React `useState` and `useEffect` for form values, loading flags, and error messages.
-- **Server State**: Fetch data (e.g., dashboard JSON) directly in page components or using React Server Components.
+### Approach & Libraries
+- **React Query**: Handles server state—fetching room lists, spin results, player balances.  
+- **React Context & useReducer**: Manages UI state that’s shared across components, such as theme selection and current room info.  
 
-**Sharing State**
-- **React Context**: A simple auth context (`AuthContext`) holds the user’s session info, login/logout methods, and makes it available to any component.
-  - Located in `/context/AuthContext.tsx`.
-
-**Future Growth**
-- If complexity grows (deeply nested data, multiple user roles), consider:
-  - **Redux Toolkit** or **Zustand** for centralized state.
-  - Query libraries like **React Query** or **SWR** for caching and re-fetch logic.
-
----
+### Sharing State
+- **Server State**: Queries and mutations via React Query hooks (`useQuery`, `useMutation`). Cached and auto-refreshed.  
+- **Client State**: Theme, modal open/close status, and current user role live in a `UIContext` so any component can access them easily.
 
 ## 6. Routing and Navigation
 
-**Routing Library**
-- Built into **Next.js App Router**. Each folder under `/app` becomes a route automatically.
-- Layouts (`layout.tsx`) and pages (`page.tsx`) are colocated for that route.
+### Next.js App Router
+- Folder-based routing: Files under `/app` become routes automatically (e.g., `/app/dashboard/page.tsx` → `/dashboard`).  
+- Dynamic routes: Rooms use `[roomId]/page.tsx` to handle different game rooms by ID.
 
-**Protected Pages**
-- The dashboard’s `layout.tsx` checks for a valid session (via cookie or context). If missing, it issues a server-side redirect to `/sign-in`.
-
-**Navigation Structure**
-- **Header**: Present in global layout with the app logo and conditional Sign In/Sign Out links.
-- **Sidebar**: Included in `dashboard/layout.tsx` with links to dashboard sections (expandable in future).
-
----
+### User Flow
+1. **Landing Page**: Sign in or sign up.  
+2. **Dashboard / Lobby**: Browse and create rooms.  
+3. **Game Room**: Realtime slot machine, player list, dealer panel (if dealer).  
+4. **Settings / Profile**: Accessible via a global nav component.
 
 ## 7. Performance Optimization
 
-1. **Code Splitting**: Next.js automatically breaks code by route. Users only load JS needed for the current page.
-2. **Lazy Loading**: For large components (charts, maps), wrap with `next/dynamic` to load them only when needed.
-3. **Image Optimization**: Use Next.js `<Image>` component to serve responsive, compressed images.
-4. **Caching**:
-   - Static assets (CSS, fonts) use long cache headers.
-   - API responses can be cached or ISR (Incremental Static Regeneration) applied.
-5. **Minification & Compression**: Next.js production builds automatically minify JS and CSS, and enable Brotli/Gzip on the CDN.
-
-These steps ensure fast page loads and smooth interactions.
-
----
+- **Code Splitting**: Next.js automatically splits code by route. We also use `next/dynamic` for heavy components like the slot machine.  
+- **Lazy Loading**: The dealer panel is dynamically imported so players without dealer access don’t download its code.  
+- **Image Optimization**: Use Next.js `<Image>` component for any graphics (icons, logos).  
+- **Asset Compression**: Tailwind’s purge feature removes unused CSS, keeping bundle sizes small.
 
 ## 8. Testing and Quality Assurance
 
-**Unit Tests**
-- **Jest** + **React Testing Library** for components and utility functions.
-- Example: test that the Sign In form shows an error message when fields are empty.
+### Testing Strategies
+1. **Unit Tests**: Validate pure logic—spin probability, dealer controls—using Jest and React Testing Library.  
+2. **Integration Tests**: Test React Query hooks and API interactions in a mock environment.  
+3. **End-to-End (E2E) Tests**: Simulate real user flows—signing in, joining a room, spinning—using Cypress or Playwright.  
+4. **Visual Regression**: Optionally use Storybook combined with Chromatic to catch unintended UI changes.
 
-**Integration Tests**
-- Combine multiple components and hooks; test API calls with **msw** (Mock Service Worker).
-
-**End-to-End (E2E) Tests**
-- **Cypress** or **Playwright** to simulate real user flows: signing up, logging in, and viewing the dashboard.
-
-**Linting & Formatting**
-- **ESLint** enforces code style and catches common bugs.
-- **Prettier** applies consistent formatting.
-- **Git Hooks** (via Husky) run linting/tests before each commit.
-
-**Continuous Integration (CI)**
-- **GitHub Actions** runs tests and lint on each pull request, preventing regressions.
-
----
+### Tools and Frameworks
+- **Jest**: Core test runner for unit and integration tests.  
+- **React Testing Library**: For DOM-focused component tests.  
+- **Cypress / Playwright**: For cross-browser end-to-end testing.  
+- **ESLint & Prettier**: Enforce code consistency and style across the team.
 
 ## 9. Conclusion and Overall Frontend Summary
 
-The `codeguide-starter` frontend is built on modern, well-established tools—Next.js, React, and TypeScript—and follows clear principles around usability, accessibility, and maintainability. Its file-based structure, component-driven approach, and CSS-variable theming keep things organized and consistent.
-
-Key takeaways:
-- **Scalable Structure**: Add new features by creating new folders under `app/` without touching a central router.
-- **Component Reuse**: Shared UI pieces live in one place, making updates quick and error-free.
-- **Simple Styling**: Global and section-specific CSS, underpinned by CSS variables, ensures a unified look.
-- **Smooth Performance**: Next.js automatic optimizations plus best practices like lazy loading and caching.
-- **Quality Assurance**: A testing plan that covers unit, integration, and E2E scenarios, enforced by CI.
-
-With these guidelines, any developer coming into the project can understand how the pieces fit together, how to follow existing patterns, and how to keep the app fast, reliable, and easy to grow.
+This frontend setup leverages modern, battle-tested tools—Next.js, React, and TypeScript—for a fast, type-safe codebase. Tailwind CSS and shadcn/ui make styling both flexible and consistent. Real-time updates via Socket.IO guarantee synchronous multiplayer interactions. The clear component and folder structure ensure that new features can be built without fear of breaking the existing code. With robust testing in place and performance optimizations baked in, this architecture is ready to support a high-quality, scalable casino slot simulator that delights both players and developers.
